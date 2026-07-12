@@ -112,6 +112,3 @@ Screenshots coming soon.
 - Clerk production auth verification.
 - Deployment and demo video.
 
-## License
-
-License to be added.
