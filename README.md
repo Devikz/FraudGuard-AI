@@ -1,113 +1,70 @@
 # FraudGuard AI
 
-**Real-time AI fraud investigation console for analyst review.**
+**An Agentic AI Platform for Real-Time Financial Fraud Investigation**
 
-FraudGuard AI is a full-stack portfolio project that turns suspicious transaction alerts into explainable fraud investigations. It combines a PyTorch model trained locally on the IEEE-CIS Fraud Detection dataset, a FastAPI scoring and investigation backend, and a polished Next.js analyst dashboard with local persistence and safe fallbacks for optional cloud services.
+## Overview
 
-## Problem
+FraudGuard AI is a full-stack fraud investigation platform that helps analysts move from suspicious transaction alerts to evidence-backed decisions. It combines transaction risk scoring, multi-agent investigation output, retrieved policy context, and analyst actions in a polished dashboard. The project is designed to show how AI can support fraud operations without replacing human review. It runs locally with safe fallback modes, while optional services can be connected with user-provided keys. The result is a practical, recruiter-friendly demonstration of applied AI, ML, backend engineering, and product-focused frontend design.
 
-Fraud teams often receive a score without enough context to decide what to do next. Analysts still need to inspect transaction behavior, device and merchant signals, policy references, and similar historical cases before approving, blocking, verifying, or escalating a transaction.
+## Key Features
 
-## What It Does
+- Real-time fraud investigation dashboard with priority cases and risk summaries.
+- Case detail workflow with fraud probability, transaction context, agent findings, and retrieved evidence.
+- Multi-agent investigation pipeline for transaction, user, device, location, merchant, compliance, and decision signals.
+- Analyst decision actions for approve, block, verify, and escalate.
+- Local persistence for transactions, scores, investigations, agent outputs, and analyst feedback.
+- PyTorch-based risk model with preprocessing for tabular fraud data.
+- Local demo mode with optional OpenAI, Clerk, ChromaDB, LangSmith, and PostgreSQL integrations.
 
-- Scores transaction risk with a trained `ieee-cis-v1` PyTorch model when artifacts are available.
-- Runs a structured multi-agent investigation over transaction, user, device, location, merchant, historical, compliance, and decision signals.
-- Retrieves local policy and historical fraud context for analyst evidence.
-- Persists transactions, fraud scores, investigations, agent findings, and analyst decisions.
-- Presents the workflow in a recruiter-friendly dashboard and case detail UI.
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | Next.js, TypeScript, Tailwind CSS |
+| Backend | FastAPI, Pydantic, SQLAlchemy |
+| Machine Learning | PyTorch, scikit-learn, pandas |
+| Data | SQLite locally, PostgreSQL-ready |
+| AI Workflow | Multi-agent orchestration, optional OpenAI reports |
+| Retrieval | Local policy/history context, ChromaDB-ready |
+| DevOps | Docker Compose, GitHub Actions |
 
 ## Architecture
 
 ```text
-Next.js dashboard
-  -> FastAPI API
-  -> PyTorch fraud scoring service
-  -> Agent investigation workflow
-  -> Local RAG/policy context
-  -> SQLite by default, PostgreSQL-ready
-  -> Optional OpenAI, Clerk, ChromaDB, and LangSmith integrations
+Analyst Dashboard
+  -> FastAPI Backend
+  -> Risk Scoring Service
+  -> Agent Investigation Workflow
+  -> Retrieved Policy & Historical Context
+  -> Analyst Decision Actions
+  -> Local or Configured Database
 ```
 
-## Tech Stack
+## Dataset & Model
 
-| Area | Tools |
-| --- | --- |
-| Frontend | Next.js App Router, TypeScript, Tailwind CSS, lucide-react |
-| Backend | FastAPI, Pydantic, SQLAlchemy |
-| ML | PyTorch, scikit-learn, pandas, joblib |
-| Data | SQLite local default, PostgreSQL/Supabase-ready |
-| AI Workflow | Deterministic multi-agent orchestration, optional OpenAI reports |
-| Retrieval | Local policy/history context, ChromaDB-ready scaffold |
-| Auth | Local demo analyst mode, optional Clerk |
-| Observability | Optional LangSmith tracing |
-| DevOps | Docker Compose, GitHub Actions |
+The model is trained with the IEEE-CIS Fraud Detection dataset. Raw Kaggle CSV files are not included in this repository and must be downloaded separately under Kaggle's competition terms. In the product UI, the scoring layer is presented as **Risk Engine v1**.
 
-## Key Features
+Validation metrics from the trained model:
 
-- Investigation dashboard with case queue, risk summaries, and analyst decision metrics.
-- Case detail page with fraud probability, model version, transaction details, agent evidence, retrieved context, and recommended action.
-- Analyst actions for approve, block, verify, and escalate.
-- IEEE-CIS training pipeline with numeric/categorical preprocessing and fraud-appropriate metrics.
-- Local-first operation with no required secrets for demo mode.
-- GitHub-safe data handling: raw Kaggle CSVs, local DBs, generated model artifacts, virtual environments, caches, and build output are ignored.
-
-## Dataset
-
-FraudGuard AI uses the IEEE-CIS Fraud Detection dataset locally for real-world model training. The raw Kaggle CSV files are not included in this repository. Download them from Kaggle after accepting the competition rules and place them under:
-
-```text
-ml/data/ieee-cis/
-```
-
-Expected local files:
-
-```text
-train_transaction.csv
-train_identity.csv
-test_transaction.csv
-test_identity.csv
-```
-
-The training pipeline left-joins `train_transaction.csv` with `train_identity.csv` on `TransactionID`, uses `isFraud` as the target, and excludes `TransactionID` as a predictive feature. Existing synthetic/mock data remains only for local UI demo and fallback testing.
-
-## AI/ML
-
-The ML pipeline builds preprocessing for numeric features, categorical features, and missing values, then trains a PyTorch MLP fraud classifier. Evaluation uses precision, recall, F1-score, ROC-AUC, PR-AUC, and a confusion matrix because fraud data is highly imbalanced.
-
-Generated artifacts are saved locally under `ml/models/` and are intentionally ignored by Git:
-
-```text
-fraud_mlp_v1.pt
-fraud_preprocessor_v1.joblib
-fraud_features_v1.json
-fraud_mlp_v1_metrics.json
-```
-
-## Demo Workflow
-
-1. Open the dashboard and review the suspicious transaction queue.
-2. Select a case such as `txn_001`.
-3. Review the fraud score, model version, transaction details, agent findings, and retrieved policy/history context.
-4. Apply an analyst action: approve, block, verify, or escalate.
-5. Check analytics for queue and decision summaries.
-
-See [DEMO.md](./DEMO.md) for a guided walkthrough.
+| Metric | Score |
+| --- | ---: |
+| Precision | 0.2458 |
+| Recall | 0.8076 |
+| F1 | 0.3769 |
+| ROC-AUC | 0.9325 |
+| PR-AUC | 0.6648 |
 
 ## Local Setup
 
-### Backend
+Backend:
 
 ```bash
 cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+uv run python -m pytest -q
+uv run python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Backend docs: `http://localhost:8000/docs`
-
-### Frontend
+Frontend:
 
 ```bash
 cd frontend
@@ -115,67 +72,46 @@ npm install
 npm run dev
 ```
 
-Frontend app: `http://localhost:3000`
+Open:
 
-### Train The Model
-
-From the repository root, after adding the IEEE-CIS CSVs locally:
-
-```bash
-backend/.venv/bin/python -m ml.train_model
+```text
+http://localhost:3000
 ```
 
-Quick smoke run:
+## Environment Setup
 
-```bash
-backend/.venv/bin/python -m ml.train_model --sample-rows 5000 --epochs 2
+Copy `.env.example` to `.env` and fill optional keys only if you want live integrations. Blank values are supported for local fallback mode where available. Never commit `.env`.
+
+## Dataset Setup
+
+Download the IEEE-CIS Fraud Detection CSVs from Kaggle and place them in:
+
+```text
+ml/data/ieee-cis/
 ```
 
-### Docker
+The CSV files are gitignored and are not part of the repository.
 
-```bash
-docker compose up --build
-```
+## Demo Flow
 
-## Environment Variables
+1. Start the backend and frontend.
+2. Open the landing page.
+3. Enter the Analyst Workspace.
+4. Open the Priority Case.
+5. Review fraud probability, agent findings, retrieved context, and analyst decision actions.
 
-Use `.env.example` as the public template. Keep all real values in a local `.env` file or hosting-provider secret manager. Local demo mode works with blank values.
+## Screenshots
 
-Common optional variables:
-
-- `DATABASE_URL`
-- `OPENAI_API_KEY`
-- `CLERK_SECRET_KEY`
-- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
-- `NEXT_PUBLIC_API_BASE_URL`
-- `LANGSMITH_TRACING`
-- `LANGSMITH_ENDPOINT`
-- `LANGSMITH_API_KEY`
-- `LANGSMITH_PROJECT`
-- `CHROMA_HOST`
-- `CHROMA_PORT`
-
-## Security And Data Handling
-
-- Real `.env` files are ignored and must not be committed.
-- Raw IEEE-CIS CSVs are ignored and must be downloaded locally by each user.
-- Generated model artifacts are ignored.
-- Local database files, virtual environments, dependency folders, caches, logs, and frontend build output are ignored.
-- OpenAI, Clerk, ChromaDB, PostgreSQL, and LangSmith are optional; safe local fallbacks keep the demo runnable without secrets.
-
-## Known Limitations
-
-- The included model is a portfolio baseline, not a production fraud system.
-- Seed transactions are synthetic demo records; IEEE-CIS is used for local model training and scoring artifacts.
-- Authentication is optional in demo mode and not enforced as a production security boundary.
-- ChromaDB, OpenAI, Clerk, PostgreSQL, and LangSmith require local configuration for live integrations.
-- The app is prepared for GitHub release, not production deployment hardening.
+Screenshots coming soon.
 
 ## Roadmap
 
-- Add stronger tabular models and calibration.
-- Add richer model monitoring and drift checks.
-- Expand analyst audit trails and review queues.
-- Add production-grade auth enforcement.
-- Add hosted database migration playbooks.
-- Add screenshots and a short demo video for the project README.
+- Live OpenAI report verification.
+- LangSmith trace verification.
+- Local Chroma service verification.
+- Clerk production auth verification.
+- Deployment and demo video.
+
+## License
+
+License to be added.
